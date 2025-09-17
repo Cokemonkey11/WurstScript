@@ -72,11 +72,13 @@ public class WurstCompilerJassImpl implements WurstCompiler {
     private final @Nullable MpqEditor mapFileMpq;
     private final TimeTaker timeTaker;
 
-    public WurstCompilerJassImpl(@Nullable File projectFolder, WurstGui gui, @Nullable MpqEditor mapFileMpq, RunArgs runArgs) {
+    public WurstCompilerJassImpl(@Nullable File projectFolder, WurstGui gui, @Nullable MpqEditor mapFileMpq,
+            RunArgs runArgs) {
         this(new TimeTaker.Default(), projectFolder, gui, mapFileMpq, runArgs);
     }
 
-    public WurstCompilerJassImpl(TimeTaker timeTaker, @Nullable File projectFolder, WurstGui gui, @Nullable MpqEditor mapFileMpq, RunArgs runArgs) {
+    public WurstCompilerJassImpl(TimeTaker timeTaker, @Nullable File projectFolder, WurstGui gui,
+            @Nullable MpqEditor mapFileMpq, RunArgs runArgs) {
         this.timeTaker = timeTaker;
         this.projectFolder = projectFolder;
         this.gui = gui;
@@ -113,8 +115,9 @@ public class WurstCompilerJassImpl implements WurstCompiler {
             // compile & inject object-editor data
             // TODO run optimizations later?
             gui.sendProgress("Running compiletime functions");
-            CompiletimeFunctionRunner ctr = new CompiletimeFunctionRunner(imTranslator, getImProg(), getMapFile(), getMapfileMpqEditor(), gui,
-                CompiletimeFunctions, projectConfigData, isProd, cache);
+            CompiletimeFunctionRunner ctr = new CompiletimeFunctionRunner(imTranslator, getImProg(), getMapFile(),
+                    getMapfileMpqEditor(), gui,
+                    CompiletimeFunctions, projectConfigData, isProd, cache);
             ctr.setInjectObjects(runArgs.isInjectObjects());
             ctr.setOutputStream(new PrintStream(System.err));
             ctr.run();
@@ -122,10 +125,10 @@ public class WurstCompilerJassImpl implements WurstCompiler {
 
         if (gui.getErrorCount() > 0) {
             CompileError compileError = gui
-                .getErrorList().get(0);
-            throw new RequestFailedException(MessageType.Error, "Could not compile project (error in running compiletime functions/expressions): ", compileError);
+                    .getErrorList().get(0);
+            throw new RequestFailedException(MessageType.Error,
+                    "Could not compile project (error in running compiletime functions/expressions): ", compileError);
         }
-
 
         if (runArgs.isInjectObjects()) {
             Preconditions.checkNotNull(mapFileMpq);
@@ -201,12 +204,12 @@ public class WurstCompilerJassImpl implements WurstCompiler {
                 mapFile = Optional.ofNullable(file);
             } else if (file.isDirectory()) {
                 if (projectFolder != null && !file.getParent().equals(projectFolder.getAbsolutePath())) {
-                    throw new RuntimeException("Cannot set projectFolder to " + file + " because it is already set to non parent " + projectFolder);
+                    throw new RuntimeException("Cannot set projectFolder to " + file
+                            + " because it is already set to non parent " + projectFolder);
                 }
                 projectFolder = file;
             }
         }
-
 
         // import wurst folder if it exists
         Optional<File> l_mapFile = mapFile;
@@ -292,7 +295,7 @@ public class WurstCompilerJassImpl implements WurstCompiler {
         if (depProjects != null) {
             for (File depFile : depProjects) {
                 if (depFile.isDirectory()
-                    && dependencies.stream().noneMatch(f -> FileUtils.sameFile(f, depFile))) {
+                        && dependencies.stream().noneMatch(f -> FileUtils.sameFile(f, depFile))) {
                     dependencies.add(depFile);
                 }
             }
@@ -309,9 +312,11 @@ public class WurstCompilerJassImpl implements WurstCompiler {
     }
 
     /**
-     * this method scans for unsatisfied imports and tries to find them in the lib-path
+     * this method scans for unsatisfied imports and tries to find them in the
+     * lib-path
      */
-    public void addImportedLibs(List<CompilationUnit> compilationUnits, Function<File, CompilationUnit> addCompilationUnit) {
+    public void addImportedLibs(List<CompilationUnit> compilationUnits,
+            Function<File, CompilationUnit> addCompilationUnit) {
         Set<String> packages = Sets.newLinkedHashSet();
         Set<WImport> imports = new LinkedHashSet<>();
         for (CompilationUnit c : compilationUnits) {
@@ -328,8 +333,9 @@ public class WurstCompilerJassImpl implements WurstCompiler {
 
     }
 
-    private void resolveImport(Function<File, CompilationUnit> addCompilationUnit, Set<String> packages, WImport imp) throws CompileError {
-        //		WLogger.info("resolving import: " + imp.getPackagename());
+    private void resolveImport(Function<File, CompilationUnit> addCompilationUnit, Set<String> packages, WImport imp)
+            throws CompileError {
+        // WLogger.info("resolving import: " + imp.getPackagename());
         if (!packages.contains(imp.getPackagename())) {
             if (getLibs().containsKey(imp.getPackagename())) {
                 CompilationUnit lib = loadLibPackage(addCompilationUnit, imp.getPackagename());
@@ -344,7 +350,8 @@ public class WurstCompilerJassImpl implements WurstCompiler {
                     }
                 }
                 if (!foundPackage) {
-                    imp.addError("The import " + imp.getPackagename() + " could not be found in file " + lib.getCuInfo().getFile());
+                    imp.addError("The import " + imp.getPackagename() + " could not be found in file "
+                            + lib.getCuInfo().getFile());
                 }
             } else {
                 if (imp.getPackagename().equals("Wurst")) {
@@ -353,20 +360,23 @@ public class WurstCompilerJassImpl implements WurstCompiler {
                 if (imp.getPackagename().equals("NoWurst")) {
                     // ignore this package
                 } else {
-                    imp.addError("The import '" + imp.getPackagename() + "' could not be resolved.\n" + "Available packages: "
-                        + Utils.join(getLibs().keySet(), ", "));
+                    imp.addError("The import '" + imp.getPackagename() + "' could not be resolved.\n"
+                            + "Available packages: "
+                            + Utils.join(getLibs().keySet(), ", "));
                 }
             }
         } else {
-            //			WLogger.info("already imported: " + imp.getPackagename());
+            // WLogger.info("already imported: " + imp.getPackagename());
         }
     }
 
     private CompilationUnit loadLibPackage(Function<File, CompilationUnit> addCompilationUnit, String imp) {
         File file = getLibs().get(imp);
         if (file == null) {
-            gui.sendError(new CompileError(new WPos("", null, 0, 0), "Could not find lib-package " + imp + ". Are you missing your wurst.dependencies file?"));
-            return Ast.CompilationUnit(new CompilationUnitInfo(errorHandler), Ast.JassToplevelDeclarations(), Ast.WPackages());
+            gui.sendError(new CompileError(new WPos("", null, 0, 0),
+                    "Could not find lib-package " + imp + ". Are you missing your wurst.dependencies file?"));
+            return Ast.CompilationUnit(new CompilationUnitInfo(errorHandler), Ast.JassToplevelDeclarations(),
+                    Ast.WPackages());
         } else {
             return addCompilationUnit.apply(file);
         }
@@ -481,7 +491,8 @@ public class WurstCompilerJassImpl implements WurstCompiler {
         timeTaker.endPhase();
 
         beginPhase(7, "eliminate multi arrays");
-        new MultiArrayEliminator(imProg2, imTranslator2, runArgs.isIncludeStacktraces() && !runArgs.isNoDebugMessages()).run();
+        new MultiArrayEliminator(imProg2, imTranslator2, runArgs.isIncludeStacktraces() && !runArgs.isNoDebugMessages())
+                .run();
         printDebugImProg("./test-output/im " + stage++ + "_withoutmultiarrays.im");
         imTranslator2.assertProperties();
         timeTaker.endPhase();
@@ -543,13 +554,12 @@ public class WurstCompilerJassImpl implements WurstCompiler {
             printDebugImProg("./test-output/im " + stage++ + "_afteroptimize.im");
         }
 
-
         // translate flattened intermediate lang to jass:
 
         beginPhase(14, "translate to jass");
         getImTranslator().calculateCallRelationsAndUsedVariables();
-        ImToJassTranslator translator =
-            new ImToJassTranslator(getImProg(), getImTranslator().getCalledFunctions(), getImTranslator().getMainFunc(), getImTranslator().getConfFunc());
+        ImToJassTranslator translator = new ImToJassTranslator(getImProg(), getImTranslator().getCalledFunctions(),
+                getImTranslator().getMainFunc(), getImTranslator().getConfFunc());
         prog = translator.translate();
         if (errorHandler.getErrorCount() > 0) {
             prog = null;
@@ -571,32 +581,34 @@ public class WurstCompilerJassImpl implements WurstCompiler {
         stmts.add(callExtern(trace, CallType.EXECUTE, "JHCR_Init_init"));
 
         ImFunction statusFunction = JassIm.ImFunction(trace, "JHCR_API_GetLastStatus", JassIm.ImTypeVars(),
-            JassIm.ImVars(), JassIm.ImSimpleType("integer"), JassIm.ImVars(), JassIm.ImStmts(JassIm.ImReturn(trace, JassIm.ImIntVal(0))),
+                JassIm.ImVars(), JassIm.ImSimpleType("integer"), JassIm.ImVars(),
+                JassIm.ImStmts(JassIm.ImReturn(trace, JassIm.ImIntVal(0))),
                 List.of());
 
         imProg.getFunctions().add(statusFunction);
 
-        ImFunctionCall jhcrStatusCall = JassIm.ImFunctionCall(trace, statusFunction, JassIm.ImTypeArguments(), JassIm.ImExprs(), false, CallType.NORMAL);
+        ImFunctionCall jhcrStatusCall = JassIm.ImFunctionCall(trace, statusFunction, JassIm.ImTypeArguments(),
+                JassIm.ImExprs(), false, CallType.NORMAL);
         ImFunction I2S = findNative("I2S", trace.attrErrorPos());
-        ImFunctionCall statusCall = JassIm.ImFunctionCall(trace, I2S, JassIm.ImTypeArguments(), JassIm.ImExprs(jhcrStatusCall), false, CallType.NORMAL);
-
+        ImFunctionCall statusCall = JassIm.ImFunctionCall(trace, I2S, JassIm.ImTypeArguments(),
+                JassIm.ImExprs(jhcrStatusCall), false, CallType.NORMAL);
 
         // add reload trigger for pressing escape
         ImStmts reloadBody = JassIm.ImStmts(
-            callExtern(trace, CallType.EXECUTE, "JHCR_Init_parse"),
-            callExtern(trace, CallType.NORMAL, "BJDebugMsg", JassIm.ImOperatorCall(PLUS, JassIm.ImExprs(JassIm.ImStringVal("Code reloaded, status: "), statusCall)))
-            );
-        ImFunction jhcr_reload = JassIm.ImFunction(trace, "jhcr_reload_on_escape", JassIm.ImTypeVars(), JassIm.ImVars(), JassIm.ImVoid(), JassIm.ImVars(), reloadBody, Collections.emptyList());
-
+                callExtern(trace, CallType.EXECUTE, "JHCR_Init_parse"),
+                callExtern(trace, CallType.NORMAL, "BJDebugMsg", JassIm.ImOperatorCall(PLUS,
+                        JassIm.ImExprs(JassIm.ImStringVal("Code reloaded, status: "), statusCall))));
+        ImFunction jhcr_reload = JassIm.ImFunction(trace, "jhcr_reload_on_escape", JassIm.ImTypeVars(), JassIm.ImVars(),
+                JassIm.ImVoid(), JassIm.ImVars(), reloadBody, Collections.emptyList());
 
         ImVar trig = JassIm.ImVar(trace, TypesHelper.imTrigger(), "trig", false);
         mainFunc.getLocals().add(trig);
         // TriggerRegisterPlayerEventEndCinematic(trig, Player(0))
         stmts.add(JassIm.ImSet(trace, JassIm.ImVarAccess(trig), callExtern(trace, CallType.NORMAL, "CreateTrigger")));
         stmts.add(callExtern(trace, CallType.NORMAL, "TriggerRegisterPlayerEventEndCinematic", JassIm.ImVarAccess(trig),
-            callExtern(trace, CallType.NORMAL, "Player", JassIm.ImIntVal(0))));
+                callExtern(trace, CallType.NORMAL, "Player", JassIm.ImIntVal(0))));
         stmts.add(callExtern(trace, CallType.NORMAL, "TriggerAddAction", JassIm.ImVarAccess(trig),
-            JassIm.ImFuncRef(trace, jhcr_reload)));
+                JassIm.ImFuncRef(trace, jhcr_reload)));
 
         mainFunc.getBody().addAll(0, stmts);
     }
@@ -604,30 +616,32 @@ public class WurstCompilerJassImpl implements WurstCompiler {
     @NotNull
     private ImFunction findNative(String funcName, WPos trace) {
         return imProg.getFunctions()
-            .stream()
-            .filter(ImFunction::isNative)
-            .filter(func -> func.getName().equals(funcName))
-            .findFirst()
-            .orElseGet(() -> {
-                throw new CompileError(trace, "Could not find native " + funcName);
-            });
+                .stream()
+                .filter(ImFunction::isNative)
+                .filter(func -> func.getName().equals(funcName))
+                .findFirst()
+                .orElseGet(() -> {
+                    throw new CompileError(trace, "Could not find native " + funcName);
+                });
     }
 
     @NotNull
     private ImFunction findFunction(String funcName, WPos trace) {
         return imProg.getFunctions()
-            .stream()
-            .filter(func -> func.getName().equals(funcName))
-            .findFirst()
-            .orElseGet(() -> {
-                throw new CompileError(trace, "Could not find native " + funcName);
-            });
+                .stream()
+                .filter(func -> func.getName().equals(funcName))
+                .findFirst()
+                .orElseGet(() -> {
+                    throw new CompileError(trace, "Could not find native " + funcName);
+                });
     }
 
     @NotNull
     private ImFunctionCall callExtern(Element trace, CallType callType, String functionName, ImExpr... arguments) {
-        ImFunction jhcrinit = JassIm.ImFunction(trace, functionName, JassIm.ImTypeVars(), JassIm.ImVars(), JassIm.ImVoid(), JassIm.ImVars(), JassIm.ImStmts(), Collections.singletonList(IS_EXTERN));
-        return JassIm.ImFunctionCall(trace, jhcrinit, JassIm.ImTypeArguments(), JassIm.ImExprs(arguments), true, callType);
+        ImFunction jhcrinit = JassIm.ImFunction(trace, functionName, JassIm.ImTypeVars(), JassIm.ImVars(),
+                JassIm.ImVoid(), JassIm.ImVars(), JassIm.ImStmts(), Collections.singletonList(IS_EXTERN));
+        return JassIm.ImFunctionCall(trace, jhcrinit, JassIm.ImTypeArguments(), JassIm.ImExprs(arguments), true,
+                callType);
     }
 
     public void checkNoCompiletimeExpr(ImProg prog) {
@@ -635,7 +649,8 @@ public class WurstCompilerJassImpl implements WurstCompiler {
             @Override
             public void visit(ImCompiletimeExpr e) {
                 super.visit(e);
-                throw new CompileError(e.attrTrace().attrSource(), "Compiletime expressions require compilation with '-runcompiletimefunctions' option.");
+                throw new CompileError(e.attrTrace().attrSource(),
+                        "Compiletime expressions require compilation with '-runcompiletimefunctions' option.");
             }
         });
     }
@@ -713,16 +728,19 @@ public class WurstCompilerJassImpl implements WurstCompiler {
         // extract mapscript:
         try {
             byte[] tempBytes = mapMpq.extractFile("war3map.j");
-            File tempFile = File.createTempFile("war3map", ".j", TempDir.get()); // TODO work directly with bytes without temp file
+            File tempFile = File.createTempFile("war3map", ".j", TempDir.get()); // TODO work directly with bytes
+                                                                                 // without temp file
             tempFile.deleteOnExit();
             Files.write(tempBytes, tempFile);
 
             if (isWurstGenerated(tempFile)) {
                 // the war3map.j file was generated by wurst
-                // this should not be the case, as we will get duplicate function errors in this case
+                // this should not be the case, as we will get duplicate function errors in this
+                // case
                 throw new AbortCompilationException(
-                    "Map was not saved correctly. Please try saving the map again.\n\n" + "This usually happens if you change the name of the map or \n"
-                        + "if you have used the test-map-button without saving the map first.");
+                        "Map was not saved correctly. Please try saving the map again.\n\n"
+                                + "This usually happens if you change the name of the map or \n"
+                                + "if you have used the test-map-button without saving the map first.");
             }
 
             // move file to wurst directory
@@ -757,7 +775,8 @@ public class WurstCompilerJassImpl implements WurstCompiler {
         return false;
     }
 
-    // a cache for compilation units, only used for unit tests to avoid parsing standard library too many times
+    // a cache for compilation units, only used for unit tests to avoid parsing
+    // standard library too many times
     private static final Map<File, WeakReference<CompilationUnit>> fileCompilationUnitCache = new HashMap<>();
 
     private CompilationUnit parseFile(File file) {
